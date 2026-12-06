@@ -117,3 +117,38 @@ export function findIn(query, fields) {
   const hay = key(fields.filter(Boolean).join(" "))
   return words.every((w) => hay.includes(w))
 }
+
+// When a setup step doesn't work: never "failed", always "not quite", say what is kept, and give a tip
+// that changes with each go (attempt counts from 1). Copy only, so it is the same everywhere.
+const TIPS = {
+  box: [
+    "Check the box is plugged in and on the same Wi-Fi as this screen.",
+    "Give it a minute after switching on. It can take a little while to wake up.",
+    "Try unplugging the box for ten seconds, then plug it back in.",
+  ],
+  folder: [
+    "Pick the folder your music lives in, not one inside it. We look through the folders under it for you.",
+    "If it’s on another computer or a drive, make sure that’s switched on and connected.",
+    "Pick a folder you can open in Finder or File Explorer. If you can see it there, we can usually find it.",
+  ],
+  usb: [
+    "Check the stick is plugged into the box and shows up in the list.",
+    "A stick that’s full or locked can’t be copied to. Free up some room, or slide the lock switch across.",
+    "Try a different stick, or format this one on a computer first.",
+  ],
+  cd: [
+    "Check there’s a CD in the drive and the tray is closed.",
+    "Give the disc a gentle wipe and try again. Scratches can slow it down.",
+    "Try another disc to see if it’s the drive or the CD.",
+  ],
+}
+
+export function tryAgain(kind, attempt) {
+  const tips = TIPS[kind] || TIPS.box
+  const n = Math.max(1, Math.floor(attempt) || 1)
+  return {
+    title: n === 1 ? "Not quite, have another go" : n < 4 ? "Not quite yet, have another go" : "Still not quite, you’re close",
+    tip: tips[Math.min(n, tips.length) - 1],
+    kept: "Everything you’ve done so far is still here.",
+  }
+}

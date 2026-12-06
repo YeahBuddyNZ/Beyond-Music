@@ -1,5 +1,5 @@
 import { CheckCircle2, ChevronRight, Cloud, Music, Copy, Disc, Disc3, Folder, FolderPlus, HardDrive, Loader2, RefreshCw, Smartphone, Trash2, Usb } from "lucide-react"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import { box, PREVIEW } from "@/api"
 import { Page } from "@/components/media"
@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item"
 import { Progress } from "@/components/ui/progress"
 import { Switch } from "@/components/ui/switch"
-import { plural } from "@/lib/pure.js"
+import { plural, tryAgain } from "@/lib/pure.js"
 import { reload, useLibrary } from "@/lib/store"
 import { knownTempos } from "@/lib/tempos"
 import type { Apps, CdStatus, Folder as FolderT, MusicApp, Places, Stick, UsbJob } from "@/lib/types"
@@ -50,6 +50,7 @@ export function Settings() {
 function PlacesCard({ scanning }: { scanning: boolean }) {
   const [places, setPlaces] = useState<Places | null>(null)
   const [browsing, setBrowsing] = useState(false)
+  const tries = useRef({ folder: 0 })
   const load = () => box.places().then(setPlaces).catch(() => {})
   useEffect(() => void load(), [])
   const add = async (path: string, name?: string) => {
@@ -60,8 +61,11 @@ function PlacesCard({ scanning }: { scanning: boolean }) {
       await box.scan()
       load()
       reload()
+      tries.current.folder = 0
     } catch (e) {
-      toast.error((e as Error).message)
+      // Keep the folder picker open so they can pick again.
+      const c = tryAgain("folder", ++tries.current.folder)
+      toast.error(c.title, { description: `${c.tip} ${(e as Error).message}` })
     }
   }
   const remove = async (id: string) => {
@@ -161,7 +165,8 @@ function Browse({ open, onOpenChange, onPick }: { open: boolean; onOpenChange: (
       setAt(r.at)
       setFolders(r.folders)
     } catch (e) {
-      toast.error((e as Error).message)
+      const c = tryAgain("folder", 1)
+      toast.error(c.title, { description: `${c.tip} ${(e as Error).message}` })
     }
   }
   useEffect(() => {
@@ -205,12 +210,15 @@ function CdCard() {
     const t = setInterval(load, 5000)
     return () => clearInterval(t)
   }, [])
+  const cdTries = useRef(0)
   const copy = async () => {
     try {
       setCd(await box.copyCd())
       toast("Copying. It takes about as long as the CD plays, quicker on a fast drive.")
+      cdTries.current = 0
     } catch (e) {
-      toast.error((e as Error).message)
+      const c = tryAgain("cd", ++cdTries.current)
+      toast.error(c.title, { description: `${c.tip} ${(e as Error).message}` })
     }
   }
   return (
@@ -301,6 +309,7 @@ function UsbCard() {
   }, [state, stick])
   const playlists = lib?.playlists ?? []
   const toggle = (id: string, on: boolean) => setChosen((c) => (on ? [...c, id] : c.filter((x) => x !== id)))
+  const usbTries = useRef(0)
   const go = async (replace = false) => {
     if (!stick) return
     setAsking(false)
@@ -310,7 +319,11 @@ function UsbCard() {
       if (r.skipped.length) toast(`${plural(r.skipped.length, "song")} can’t go on: the players don’t play that kind of file.`)
     } catch (e) {
       if ((e as { body?: { rekordbox?: boolean } }).body?.rekordbox) setAsking(true)
-      else toast.error((e as Error).message)
+      else {
+        // Their chosen playlists stay ticked, so another go is one tap.
+        const c = tryAgain("usb", ++usbTries.current)
+        toast.error(c.title, { description: `${c.tip} ${(e as Error).message}` })
+      }
     }
   }
   const job = state?.job
@@ -374,8 +387,8 @@ function UsbCard() {
         {job?.state === "failed" && (
           <Alert variant="warning">
             <Usb />
-            <AlertTitle>That copy didn’t finish</AlertTitle>
-            <AlertDescription>{job.error}</AlertDescription>
+            <AlertTitle>Not quite, have another go</AlertTitle>
+            <AlertDescription>{tryAgain("usb", 1).tip} Your playlists are still ticked. <span className="block text-muted-foreground">{job.error}</span></AlertDescription>
           </Alert>
         )}
         {state && state.sticks.length > 0 && playlists.length > 0 && (

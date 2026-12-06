@@ -96,3 +96,14 @@ test("the preview's made-up library never ships in the box's build", () => {
   const api = readFileSync(join(import.meta.dirname, "../beyond_music/web/src/api.ts"), "utf8")
   assert.match(api, /import\.meta\.env\.MODE !== "box"/)
 })
+
+import { tryAgain } from "../beyond_music/web/src/lib/pure.js"
+test("tryAgain: friendly, keeps progress, tip changes each go", () => {
+  const a = tryAgain("folder", 1), b = tryAgain("folder", 2)
+  assert.match(a.title, /Not quite/)
+  assert.notEqual(a.tip, b.tip)
+  assert.match(a.kept, /still here/)
+  assert.ok(tryAgain("cd", 99).tip)
+  assert.ok(tryAgain("nope", 0).tip)
+  for (const t of [a.title, a.tip, a.kept]) assert.ok(!t.includes("\u2014"))
+})
