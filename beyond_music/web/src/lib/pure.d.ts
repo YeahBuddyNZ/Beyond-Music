@@ -12,3 +12,4 @@ export type RemoteKey = "up" | "down" | "left" | "right" | "ok" | "back" | "play
 export function remoteKey(e: { key: string; keyCode: number }): RemoteKey | undefined
 export function groupVideos(videos: Video[]): { shows: { name: string; episodes: Video[] }[]; films: Video[]; home: Video[] }
 export function findIn(query: string, fields: (string | number | undefined)[]): boolean
+export function tryAgain(kind: "box" | "folder" | "usb" | "cd", attempt: number): { title: string; tip: string; kept: string }

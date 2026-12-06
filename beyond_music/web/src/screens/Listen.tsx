@@ -1,12 +1,12 @@
 import { FolderPlus, Loader2, Play, Shuffle } from "lucide-react"
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import { AlbumCard, Cover, Page, Shelf, playTracks } from "@/components/media"
 import { Alert, AlertDescription, AlertTitle } from "@/components/reui/alert"
 import { buttonVariants } from "@/components/ui/button"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { fromStation, playList } from "@/lib/player"
-import { plural } from "@/lib/pure.js"
-import { index, loadRadio, useLibrary } from "@/lib/store"
+import { plural, tryAgain } from "@/lib/pure.js"
+import { index, loadRadio, reload, useLibrary } from "@/lib/store"
 import type { Album, Library } from "@/lib/types"
 
 const greeting = () => {
@@ -120,13 +120,26 @@ export function Loading() {
 }
 
 export function NoBox({ message }: { message: string }) {
+  // Each go asks the box again without reloading the page, so nothing on screen is lost.
+  const [attempt, setAttempt] = useState(1)
+  const [trying, setTrying] = useState(false)
+  const copy = tryAgain("box", attempt)
+  const again = async () => {
+    setTrying(true)
+    await reload()
+    setAttempt((n) => n + 1)
+    setTrying(false)
+  }
   return (
-    <Page title="Can’t find the music box">
+    <Page title="Can’t find the music box yet">
       <Alert variant="warning">
-        <AlertTitle>{message}</AlertTitle>
-        <AlertDescription>Check the box is plugged in and on the same Wi-Fi as this screen, then try again.</AlertDescription>
+        <AlertTitle>{copy.title}</AlertTitle>
+        <AlertDescription>
+          {copy.tip} {copy.kept}
+          <span className="mt-1 block text-muted-foreground">{message}</span>
+        </AlertDescription>
       </Alert>
-      <button type="button" data-autofocus className={buttonVariants({ size: "lg", className: "mt-4" })} onClick={() => location.reload()}>Try again</button>
+      <button type="button" data-autofocus disabled={trying} className={buttonVariants({ size: "lg", className: "mt-4" })} onClick={again}>{trying ? "Looking…" : "Have another go"}</button>
     </Page>
   )
 }
