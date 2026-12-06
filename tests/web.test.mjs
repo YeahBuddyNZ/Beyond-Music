@@ -105,5 +105,5 @@ test("tryAgain: friendly, keeps progress, tip changes each go", () => {
   assert.match(a.kept, /still here/)
   assert.ok(tryAgain("cd", 99).tip)
   assert.ok(tryAgain("nope", 0).tip)
-  for (const t of [a.title, a.tip, a.kept]) assert.ok(!t.includes("—"))
+  for (const t of [a.title, a.tip, a.kept]) assert.ok(!t.includes("\u2014"))
 })
